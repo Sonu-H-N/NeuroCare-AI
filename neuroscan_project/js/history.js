@@ -57,6 +57,8 @@ const History = {
 
     const reversed = [...entries].reverse();
     el.innerHTML = `
+      <label for="historySearch" style="display:block;margin-bottom:.75rem;font-size:13px;color:var(--muted)">Search by patient, date, score, or risk tier</label>
+      <input id="historySearch" type="search" aria-label="Search assessment history" placeholder="Search assessments..." oninput="History.filter(this.value)" style="width:100%;max-width:420px;padding:.7rem .85rem;margin-bottom:1rem;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:inherit">
       <div class="table-wrap">
         <table class="data-table">
           <thead>
@@ -78,7 +80,7 @@ const History = {
                   ? ` <span style="color:var(--danger);font-size:11px">▲${delta}</span>`
                   : ` <span style="color:var(--success);font-size:11px">▼${Math.abs(delta)}</span>`;
               return `
-              <tr>
+              <tr data-history-entry>
                 <td class="mono">${Utils.fmtDate(e.date)}</td>
                 <td>${Utils.escapeHtml(e.name)}</td>
                 <td>${Utils.escapeHtml(e.age)}</td>
@@ -90,6 +92,9 @@ const History = {
                 <td><span class="pill ${e.overall < 35 ? 'pill-green' : e.overall < 65 ? 'pill-yellow' : 'pill-red'}">${e.tier}</span></td>
               </tr>`;
             }).join('')}
+            <tr id="historyNoMatches" style="display:none">
+              <td colspan="9" style="text-align:center;color:var(--muted)">No assessments match your search.</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -106,6 +111,21 @@ const History = {
         setTimeout(() => Charts.drawTrend('trendChart', [...entries]), 100);
       }
     }
+  },
+
+  filter(query) {
+    const rows = document.querySelectorAll('#historyTableWrap [data-history-entry]');
+    const noMatches = document.getElementById('historyNoMatches');
+    const term = query.trim().toLocaleLowerCase();
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+      const matches = row.textContent.toLocaleLowerCase().includes(term);
+      row.hidden = !matches;
+      if (matches) visibleCount++;
+    });
+
+    if (noMatches) noMatches.style.display = visibleCount ? 'none' : '';
   },
 
   exportAll() {

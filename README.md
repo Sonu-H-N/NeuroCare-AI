@@ -47,8 +47,8 @@ the full clinical evidence base.
 
 ### Other Features
 Dark mode · assessment history with a longitudinal trend chart (now shows a
-▲/▼ delta against your previous assessment) · education page with FAQs and
-clinical study tables.
+▲/▼ delta against your previous assessment and search by patient, date,
+score, or risk tier) · education page with FAQs and clinical study tables.
 
 ---
 

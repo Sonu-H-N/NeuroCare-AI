@@ -49,6 +49,10 @@ the full clinical evidence base.
 Dark mode · assessment history with a longitudinal trend chart (now shows a
 ▲/▼ delta against your previous assessment and search by patient, date,
 score, or risk tier) · education page with FAQs and clinical study tables.
+The standalone **Care Journal** lets caregivers record dated observations,
+search notes, and export them as JSON. Journal entries stay in the browser's
+local storage and are not used in risk scoring; access it from the navigation
+or open `neuroscan_project/care-journal.html`.
 
 ---
 
@@ -119,6 +123,8 @@ accounts before putting this in front of the general public.
 ```
 ./
 ├── index.html          ← Main entry point
+├── neuroscan_project/
+│   └── care-journal.html ← Local caregiver observation journal
 ├── server.js            ← Node/Express static server + Claude API proxy
 ├── package.json / .env.example
 ├── Dockerfile

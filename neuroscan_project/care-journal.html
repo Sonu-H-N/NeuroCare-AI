@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08766b">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <title>Care Journal — NeuroScan AI</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f3f7f6;
+      --card: #fff;
+      --border: #dfe8e5;
+      --text: #12312a;
+      --muted: #5d716b;
+      --accent: #08766b;
+      --accent-light: #e4f3ef;
+      --danger: #b83a4b;
+      font-family: system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1715;
+        --card: #14211e;
+        --border: #263834;
+        --text: #edf7f4;
+        --muted: #aabdb7;
+        --accent: #58b9aa;
+        --accent-light: #18352f;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    main { width: min(900px, 100% - 2rem); margin: 2rem auto 4rem; }
+    header { margin-bottom: 1.5rem; }
+    h1 { margin: 0 0 .4rem; font-size: clamp(1.8rem, 5vw, 2.5rem); }
+    p { color: var(--muted); line-height: 1.55; }
+    .privacy, .notice { padding: .85rem 1rem; border-radius: 10px; }
+    .privacy { background: var(--accent-light); }
+    .notice { min-height: 1.5rem; margin: .75rem 0; }
+    .notice[data-error="true"] { color: var(--danger); }
+    .panel, .entry { background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+    .panel { padding: 1.25rem; }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    label { display: grid; gap: .4rem; font-weight: 600; }
+    input, select, textarea, button {
+      min-height: 44px; border: 1px solid var(--border); border-radius: 8px;
+      padding: .65rem .75rem; background: var(--card); color: var(--text); font: inherit;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    .wide { grid-column: 1 / -1; }
+    button { cursor: pointer; font-weight: 650; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 3px solid var(--accent); outline-offset: 2px;
+    }
+    .primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1.5rem 0 .75rem; }
+    .toolbar h2 { margin: 0; font-size: 1.25rem; }
+    .toolbar-actions { display: flex; gap: .5rem; }
+    #search { width: min(100%, 360px); }
+    #entries { display: grid; gap: .75rem; }
+    .entry { padding: 1rem 1.1rem; }
+    .entry-top { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+    .entry-title { margin: 0; font-size: 1rem; }
+    .entry-meta { margin: .25rem 0 .75rem; color: var(--muted); font-size: .9rem; }
+    .entry-note { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .entry-context { margin: .65rem 0 0; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .delete { min-height: 36px; color: var(--danger); }
+    .empty { padding: 1.5rem; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); text-align: center; }
+    footer { margin-top: 1.5rem; font-size: .9rem; }
+    footer a { color: var(--accent); }
+    @media (max-width: 600px) {
+      main { margin-top: 1rem; }
+      .fields { grid-template-columns: 1fr; }
+      .wide { grid-column: auto; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .toolbar-actions { flex-wrap: wrap; }
+      .entry-top { flex-direction: column; }
+    }
+    @media print {
+      body { background: white; color: black; }
+      .privacy, form, .toolbar-actions, .delete, #search, footer { display: none !important; }
+      main { width: 100%; margin: 0; }
+      .entry { break-inside: avoid; border-color: #aaa; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p><a href="../index.html">← Back to NeuroScan AI</a></p>
+      <h1>Care Journal</h1>
+      <p>Keep a simple record of day-to-day observations to help organize conversations with a healthcare professional.</p>
+      <p class="privacy"><strong>Stored on this device only.</strong> Notes are saved in this browser's local storage, are not sent to NeuroScan AI, and are not included in risk scores. Anyone with access to this browser profile may be able to read them. Avoid entering unnecessary identifying details.</p>
+      <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    </header>
+
+    <section class="panel" aria-labelledby="form-title">
+      <h2 id="form-title">Add an observation</h2>
+      <form id="entry-form">
+        <div class="fields">
+          <label>Date
+            <input id="date" name="date" type="date" required>
+          </label>
+          <label>Time
+            <input id="time" name="time" type="time">
+          </label>
+          <label>Topic
+            <select id="topic" name="topic" required>
+              <option>Memory</option>
+              <option>Communication</option>
+              <option>Mood or behavior</option>
+              <option>Sleep</option>
+              <option>Daily activities</option>
+              <option>Medication or appointment</option>
+              <option>Other</option>
+            </select>
+          </label>
+          <label class="wide">Observation <span style="font-weight:400;color:var(--muted)">Describe what happened, in your own words.</span>
+            <textarea id="note" name="note" maxlength="2000" required></textarea>
+          </label>
+          <label class="wide">Context (optional)
+            <input id="context" name="context" type="text" maxlength="300" placeholder="For example: time of day, activity, or anything that seemed relevant">
+          </label>
+          <div class="wide"><button class="primary" type="submit">Save observation</button></div>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="entries-title">
+      <div class="toolbar">
+        <h2 id="entries-title">Saved observations <span id="entry-count"></span></h2>
+        <div class="toolbar-actions">
+          <button id="export" type="button">Export JSON</button>
+          <button id="print" type="button">Print</button>
+          <button id="clear" type="button">Clear all</button>
+        </div>
+      </div>
+      <label for="search" class="wide">Search saved observations</label>
+      <input id="search" type="search" placeholder="Search topic, note, or context">
+      <div id="entries" aria-live="polite"></div>
+    </section>
+
+    <footer>This journal is an organizational aid, not a diagnostic tool. For urgent or concerning changes, contact a qualified healthcare professional.</footer>
+  </main>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'neuroscan_care_journal_v1';
+      const form = document.getElementById('entry-form');
+      const notice = document.getElementById('notice');
+      const entriesEl = document.getElementById('entries');
+      const search = document.getElementById('search');
+      let entries = [];
+
+      function showNotice(message, isError = false) {
+        notice.textContent = message;
+        notice.dataset.error = String(isError);
+      }
+
+      function localDate() {
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        return new Date(now.getTime() - offset).toISOString().slice(0, 10);
+      }
+
+      function loadEntries() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          const parsed = saved ? JSON.parse(saved) : [];
+          if (!Array.isArray(parsed) || parsed.some(entry =>
+            !entry || typeof entry.id !== 'string' || typeof entry.date !== 'string' ||
+            typeof entry.topic !== 'string' || typeof entry.note !== 'string'
+          )) {
+            throw new Error('Saved journal data has an unexpected format.');
+          }
+          return parsed;
+        } catch (error) {
+          form.querySelector('button[type="submit"]').disabled = true;
+          showNotice(`Could not read the saved journal: ${error.message}`, true);
+          return [];
+        }
+      }
+
+      function persist(nextEntries) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(nextEntries));
+          entries = nextEntries;
+          render();
+          showNotice('Observation saved on this device.');
+          return true;
+        } catch (error) {
+          showNotice(`Could not save the journal: ${error.message}`, true);
+          return false;
+        }
+      }
+
+      function makeEntry(entry) {
+        const article = document.createElement('article');
+        article.className = 'entry';
+        const top = document.createElement('div');
+        top.className = 'entry-top';
+        const heading = document.createElement('div');
+        const title = document.createElement('h3');
+        title.className = 'entry-title';
+        title.textContent = entry.topic;
+        const meta = document.createElement('p');
+        meta.className = 'entry-meta';
+        meta.textContent = `${entry.date}${entry.time ? ` at ${entry.time}` : ''}`;
+        heading.append(title, meta);
+
+        const remove = document.createElement('button');
+        remove.className = 'delete';
+        remove.type = 'button';
+        remove.textContent = 'Delete';
+        remove.setAttribute('aria-label', `Delete ${entry.topic} observation from ${entry.date}`);
+        remove.addEventListener('click', () => {
+          if (persist(entries.filter(item => item.id !== entry.id))) {
+            showNotice('Observation deleted.');
+          }
+        });
+        top.append(heading, remove);
+        article.append(top);
+
+        const note = document.createElement('p');
+        note.className = 'entry-note';
+        note.textContent = entry.note;
+        article.append(note);
+        if (entry.context) {
+          const context = document.createElement('p');
+          context.className = 'entry-context';
+          context.textContent = `Context: ${entry.context}`;
+          article.append(context);
+        }
+        return article;
+      }
+
+      function render() {
+        const term = search.value.trim().toLocaleLowerCase();
+        const visible = [...entries]
+          .sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`))
+          .filter(entry => `${entry.topic} ${entry.note} ${entry.context || ''}`.toLocaleLowerCase().includes(term));
+        document.getElementById('entry-count').textContent = `(${entries.length})`;
+        entriesEl.replaceChildren();
+        if (!visible.length) {
+          const empty = document.createElement('p');
+          empty.className = 'empty';
+          empty.textContent = entries.length ? 'No observations match your search.' : 'No observations yet. Add one above when you are ready.';
+          entriesEl.append(empty);
+          return;
+        }
+        visible.forEach(entry => entriesEl.append(makeEntry(entry)));
+      }
+
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+        const note = document.getElementById('note').value.trim();
+        if (!note) {
+          showNotice('Please enter an observation before saving.', true);
+          return;
+        }
+        const entry = {
+          id: crypto.randomUUID(),
+          date: document.getElementById('date').value,
+          time: document.getElementById('time').value,
+          topic: document.getElementById('topic').value,
+          note,
+          context: document.getElementById('context').value.trim()
+        };
+        if (persist([...entries, entry])) {
+          form.reset();
+          document.getElementById('date').value = localDate();
+        }
+      });
+
+      search.addEventListener('input', render);
+      document.getElementById('export').addEventListener('click', () => {
+        if (!entries.length) {
+          showNotice('There are no observations to export.', true);
+          return;
+        }
+        const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `neuroscan-care-journal-${localDate()}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+        showNotice('Journal exported as JSON.');
+      });
+      document.getElementById('print').addEventListener('click', () => window.print());
+      document.getElementById('clear').addEventListener('click', () => {
+        if (!entries.length) {
+          showNotice('There are no observations to clear.');
+          return;
+        }
+        if (!window.confirm('Delete every saved journal observation from this browser?')) return;
+        if (persist([])) showNotice('All journal observations deleted.');
+      });
+
+      document.getElementById('date').value = localDate();
+      entries = loadEntries();
+      render();
+    })();
+  </script>
+</body>
+</html>
